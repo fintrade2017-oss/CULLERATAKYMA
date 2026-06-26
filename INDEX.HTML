@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activo Inmobiliario — Cullera, Valencia | TAKYMA INVESTMENT PIONEER</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Manrope', 'sans-serif'] },
+                    colors: {
+                        gold: { 100:'#FDEebb', 300:'#F2C94C', 400:'#FFD369', 500:'#E6B800', 600:'#B38F00' },
+                        charcoal: { 800:'#1A1A1A', 900:'#0F0F0F', 950:'#050505' }
+                    },
+                    backgroundImage: {
+                        'gold-gradient': 'linear-gradient(135deg, #F2C94C 0%, #E6B800 100%)',
+                        'dark-gradient': 'linear-gradient(to bottom, #111111, #050505)',
+                        'cinematic-fade': 'radial-gradient(circle at center, rgba(242,201,76,0.08) 0%, transparent 70%)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::selection { background: rgba(242, 201, 76, 0.2); color: #FFD369; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        html { scroll-behavior: smooth; }
+        .noise-bg {
+            position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+        }
+        .gallery-thumb { transition: all 0.3s ease; }
+        .gallery-thumb:hover { transform: scale(1.05); }
+        .gallery-thumb.active { border-color: #E6B800 !important; opacity: 1 !important; }
+        .tab-btn { transition: all 0.3s ease; }
+        .tab-btn.active { color: #E6B800; border-color: #E6B800; }
+        .lightbox { transition: opacity 0.3s ease; }
+        #satMap { width: 100%; height: 100%; min-height: 450px; border-radius: 0.75rem; z-index: 1; }
+        .leaflet-control-zoom a {
+            background: #1A1A1A !important; color: #E6B800 !important;
+            border-color: rgba(255,255,255,0.1) !important; transition: all 0.2s ease;
+        }
+        .leaflet-control-zoom a:hover { background: #0F0F0F !important; }
+        .leaflet-popup-content-wrapper {
+            background: #1A1A1A !important; color: #fff !important;
+            border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 0.75rem !important;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5) !important;
+        }
+        .leaflet-popup-tip { background: #1A1A1A !important; }
+        .leaflet-popup-close-button { color: #999 !important; }
+        .leaflet-popup-close-button:hover { color: #E6B800 !important; }
+        .custom-marker { width: 40px; height: 40px; position: relative; }
+        .custom-marker .pin {
+            width: 40px; height: 40px; border-radius: 50% 50% 50% 0;
+            background: linear-gradient(135deg, #F2C94C 0%, #E6B800 100%);
+            transform: rotate(-45deg); position: absolute;
+            box-shadow: 0 0 20px rgba(230,184,0,0.5), 0 4px 12px rgba(0,0,0,0.4);
+            animation: markerPulse 2s ease-in-out infinite;
+        }
+        .custom-marker .pin-inner {
+            width: 16px; height: 16px; background: #050505; border-radius: 50%;
+            position: absolute; top: 12px; left: 12px; transform: rotate(45deg);
+        }
+        .custom-marker .shadow {
+            width: 20px; height: 6px; background: rgba(0,0,0,0.3);
+            border-radius: 50%; position: absolute; bottom: -4px; left: 10px; filter: blur(2px);
+        }
+        @keyframes markerPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(230,184,0,0.5), 0 4px 12px rgba(0,0,0,0.4); }
+            50% { box-shadow: 0 0 30px rgba(230,184,0,0.7), 0 4px 16px rgba(0,0,0,0.5); }
+        }
+        .map-layer-btn { transition: all 0.2s ease; }
+        .map-layer-btn.active {
+            background: linear-gradient(135deg, #F2C94C 0%, #E6B800 100%) !important;
+            color: #050505 !important; border-color: transparent !important;
+        }
+        .loc-info-row {
+            display: flex; align-items: flex-start; gap: 0.75rem;
+            padding: 0.75rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .loc-info-row:last-child { border-bottom: none; }
+        .cost-row { display: flex; justify-content: space-between; align-items: center; padding: 0.875rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .cost-row:last-child { border-bottom: none; }
+        .cost-total { border-top: 2px solid rgba(230,184,0,0.3) !important; margin-top: 0.5rem; padding-top: 1rem !important; }
+        .special-image-wrapper {
+            position: relative;
+            border: 2px solid rgba(230,184,0,0.4);
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 0 40px -10px rgba(242,201,76,0.3), 0 25px 50px -12px rgba(0,0,0,0.5);
+            transition: all 0.5s ease;
+        }
+        .special-image-wrapper:hover {
+            border-color: rgba(230,184,0,0.7);
+            box-shadow: 0 0 60px -10px rgba(242,201,76,0.5), 0 25px 50px -12px rgba(0,0,0,0.6);
+            transform: translateY(-4px);
+        }
+        .special-image-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.7s ease;
+        }
+        .special-image-wrapper:hover img {
+            transform: scale(1.03);
+        }
+        .special-badge-star {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            z-index: 10;
+            background: linear-gradient(135deg, #F2C94C 0%, #E6B800 100%);
+            color: #050505;
+            font-weight: 700;
+            font-size: 0.75rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            box-shadow: 0 0 20px rgba(230,184,0,0.5);
+            animation: badgePulse 2.5s ease-in-out infinite;
+        }
+        .special-badge-casados {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            z-index: 10;
+            background: rgba(5,5,5,0.75);
+            backdrop-filter: blur(12px);
+            color: #F2C94C;
+            font-weight: 600;
+            font-size: 0.7rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(230,184,0,0.3);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .special-glow {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: linear-gradient(to top, rgba(5,5,5,0.7) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 5;
+        }
+        .special-label {
+            position: absolute;
+            bottom: 1.25rem;
+            left: 1.25rem;
+            z-index: 10;
+        }
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(230,184,0,0.5); }
+            50% { box-shadow: 0 0 30px rgba(230,184,0,0.8); }
+        }
+    </style>
+</head>
+<body class="bg-charcoal-950 text-white font-sans antialiased">
+
+    <div class="noise-bg"></div>
+
+    <!-- ═══════════════════ NAVBAR ═══════════════════ -->
+    <nav class="fixed top-0 w-full z-40 backdrop-blur-md bg-charcoal-950/80 border-b border-white/5">
+        <div class="container mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-2.5">
+                <img src="images/logo.png" alt="TAKYMA INVESTMENT PIONEER" class="h-9 w-auto object-contain brightness-110">
+            </a>
+            <div class="hidden lg:flex items-center gap-8">
+                <a href="#hero" class="text-sm text-neutral-400 hover:text-gold-300 transition-colors duration-300">Inicio</a>
+                <a href="#descripcion" class="text-sm text-neutral-400 hover:text-gold-300 transition-colors duration-300">Descripción</a>
+                <a href="#costes" class="text-sm text-neutral-400 hover:text-gold-300 transition-colors duration-300">Costes</a>
+                <a href="#galeria" class="text-sm text-neutral-400 hover:text-gold-300 transition-colors duration-300">Galería</a>
+                <a href="#ubicacion" class="text-sm text-neutral-400 hover:text-gold-300 transition-colors duration-300">Ubicación</a>
+                <a href="#contacto" class="px-5 py-2.5 bg-gold-gradient text-charcoal-900 text-sm font-semibold rounded-lg hover:-translate-y-0.5 transition-all duration-300">Contactar</a>
+            </div>
+            <button id="menuToggle" class="lg:hidden text-white">
+                <iconify-icon icon="lucide:menu" width="24"></iconify-icon>
+            </button>
+        </div>
+        <div id="mobileMenu" class="hidden lg:hidden border-t border-white/5 px-6 py-4 space-y-3">
+            <a href="#hero" class="block text-sm text-neutral-400 hover:text-gold-300 transition-colors">Inicio</a>
+            <a href="#descripcion" class="block text-sm text-neutral-400 hover:text-gold-300 transition-colors">Descripción</a>
+            <a href="#costes" class="block text-sm text-neutral-400 hover:text-gold-300 transition-colors">Costes</a>
+            <a href="#galeria" class="block text-sm text-neutral-400 hover:text-gold-300 transition-colors">Galería</a>
+            <a href="#ubicacion" class="block text-sm text-neutral-400 hover:text-gold-300 transition-colors">Ubicación</a>
+            <a href="#contacto" class="block px-5 py-2.5 bg-gold-gradient text-charcoal-900 text-sm font-semibold rounded-lg text-center">Contactar</a>
+        </div>
+    </nav>
+
+    <!-- ═══════════════════ HERO ═══════════════════ -->
+    <section id="hero" class="min-h-screen pt-20 relative overflow-hidden">
+        <div class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gold-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+        <div class="container mx-auto px-6 py-12 lg:py-20">
+            <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                <!-- Imagen principal -->
+                <div class="lg:col-span-7 relative">
+                    <div class="relative rounded-xl overflow-hidden border border-white/10 shadow-2xl">
+                        <img id="heroMainImg" src="images/casa/casa1.JPG" alt="Vista principal" class="w-full h-[400px] md:h-[520px] object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-charcoal-950/60 via-transparent to-transparent"></div>
+                        <div class="absolute bottom-0 left-0 right-0 p-6">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="px-3 py-1 bg-gold-500/20 border border-gold-500/30 rounded-full text-xs font-medium text-gold-300 backdrop-blur-sm">En Venta / For Sale</span>
+                                <span class="px-3 py-1 bg-white/10 border border-white/10 rounded-full text-xs font-medium text-neutral-300 backdrop-blur-sm">2 Viviendas / 2 Units</span>
+                            </div>
+                            <h1 class="text-2xl md:text-4xl font-semibold tracking-tight leading-tight">Chalet con Casa de Invitados</h1>
+                            <p class="text-neutral-400 mt-1 flex items-center gap-1">
+                                <iconify-icon icon="lucide:map-pin" width="16" class="text-gold-500"></iconify-icon>
+                                Cullera, Valencia — CV-605, Km 1
+                            </p>
+                        </div>
+                        <button id="heroPrev" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-charcoal-900/70 backdrop-blur-sm border border-white/10 rounded-full flex items-center justify-center hover:border-gold-500/50 transition-all duration-300">
+                            <iconify-icon icon="lucide:chevron-left" width="20"></iconify-icon>
+                        </button>
+                        <button id="heroNext" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-charcoal-900/70 backdrop-blur-sm border border-white/10 rounded-full flex items-center justify-center hover:border-gold-500/50 transition-all duration-300">
+                            <iconify-icon icon="lucide:chevron-right" width="20"></iconify-icon>
+                        </button>
+                    </div>
+                    <div class="mt-4 flex gap-2 overflow-x-auto pb-2" id="heroThumbs"></div>
+                </div>
+
+                <!-- Panel info -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- PRECIO -->
+                    <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-6">
+                        <p class="text-sm text-neutral-500 font-medium uppercase tracking-wider mb-1">Precio de venta / Sale price</p>
+                        <p class="text-4xl md:text-5xl font-semibold text-gold-300">€1.350.000</p>
+                        <p class="text-sm text-neutral-400 mt-2">Gastos de adquisición no incluidos.</p>
+                        <p class="text-xs text-neutral-500 mt-1">Acquisition costs not included.</p>
+                    </div>
+
+                    <!-- ESTADÍSTICAS -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-5 hover:bg-white/5 hover:-translate-y-1 transition-all duration-300">
+                            <iconify-icon icon="lucide:bed-double" width="24" class="text-gold-500 mb-3"></iconify-icon>
+                            <p class="text-2xl font-semibold">6</p>
+                            <p class="text-xs text-neutral-500 mt-1">Dorm. en suite / Beds</p>
+                        </div>
+                        <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-5 hover:bg-white/5 hover:-translate-y-1 transition-all duration-300">
+                            <iconify-icon icon="lucide:bath" width="24" class="text-gold-500 mb-3"></iconify-icon>
+                            <p class="text-2xl font-semibold">6</p>
+                            <p class="text-xs text-neutral-500 mt-1">Baños / Bathrooms</p>
+                        </div>
+                        <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-5 hover:bg-white/5 hover:-translate-y-1 transition-all duration-300">
+                            <iconify-icon icon="lucide:home" width="24" class="text-gold-500 mb-3"></iconify-icon>
+                            <p class="text-2xl font-semibold">2</p>
+                            <p class="text-xs text-neutral-500 mt-1">Viviendas / Dwellings</p>
+                        </div>
+                        <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-5 hover:bg-white/5 hover:-translate-y-1 transition-all duration-300">
+                            <iconify-icon icon="lucide:maximize-2" width="24" class="text-gold-500 mb-3"></iconify-icon>
+                            <p class="text-2xl font-semibold">—</p>
+                            <p class="text-xs text-neutral-500 mt-1">m² totales / Total sqm</p>
+                        </div>
+                    </div>
+
+                    <!-- DESTACADOS -->
+                    <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-6">
+                        <h3 class="text-lg font-semibold mb-4">Destacados / Key features</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-2 h-2 bg-gold-500 rounded-full shrink-0"></div>
+                                <span class="text-sm text-neutral-300">4 dormitorios en suite con baño propio</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-2 h-2 bg-gold-500 rounded-full shrink-0"></div>
+                                <span class="text-sm text-neutral-300">4 en-suite bedrooms with private bathroom</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-2 h-2 bg-gold-500 rounded-full shrink-0"></div>
+                                <span class="text-sm text-neutral-300">Casa de invitados: 2 dorm. en suite</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-2 h-2 bg-gold-500 rounded-full shrink-0"></div>
+                                <span class="text-sm text-neutral-300">Guest house: 2 en-suite bedrooms</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-2 h-2 bg-gold-500 rounded-full shrink-0"></div>
+                                <span class="text-sm text-neutral-300">Total: 6 dormitorios en suite, 6 baños</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-2 h-2 bg-gold-500 rounded-full shrink-0"></div>
+                                <span class="text-sm text-neutral-300">Total: 6 en-suite bedrooms, 6 bathrooms</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="#contacto" class="block w-full py-4 bg-gold-gradient text-charcoal-900 font-bold text-center rounded-xl text-lg hover:-translate-y-1 transition-all duration-300 shadow-[0_0_40px_-10px_rgba(242,201,76,0.5)] hover:shadow-[0_0_60px_-10px_rgba(242,201,76,0.7)]">
+                        Solicitar información / Request info
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container mx-auto px-6"><div class="h-px bg-gradient-to-r from-transparent via-gold-500/20 to-transparent"></div></div>
+
+    <!-- ═══════════════════ IMAGEN ESPECIAL "CASADOS" ═══════════════════ -->
+    <section id="imagen-especial" class="py-20 px-6 relative overflow-hidden">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gold-500/8 rounded-full blur-[150px] pointer-events-none"></div>
+        <div class="container mx-auto max-w-5xl">
+            <div class="text-center mb-10">
+                <span class="text-xs font-medium tracking-widest uppercase text-gold-500">Imagen destacada / Featured image</span>
+                <h2 class="text-3xl lg:text-4xl font-semibold tracking-tight mt-4">Vista especial de la propiedad</h2>
+                <p class="text-neutral-400 mt-3 text-sm">Una perspectiva única que captura la esencia de este chalet excepcional.</p>
+                <p class="text-xs text-neutral-500 mt-1">A unique perspective capturing the essence of this exceptional chalet.</p>
+            </div>
+            <div class="special-image-wrapper cursor-pointer" style="max-height: 560px;" onclick="openLightbox('images/casa/casados.JPG', 0, 'especial')">
+                <img src="images/casa/casados.JPG" alt="Vista especial — Casados" class="w-full" style="height: 560px;">
+                <div class="special-glow"></div>
+                <div class="special-badge-star">
+                    <iconify-icon icon="lucide:star" width="14"></iconify-icon>
+                    Especial
+                </div>
+                <div class="special-badge-casados">Casados</div>
+                <div class="special-label">
+                    <p class="text-lg font-semibold text-white drop-shadow-lg">Vista especial de la propiedad</p>
+                    <p class="text-xs text-neutral-300 mt-1 flex items-center gap-1.5">
+                        <iconify-icon icon="lucide:maximize-2" width="13" class="text-gold-400"></iconify-icon>
+                        Haz clic para ampliar / Click to enlarge
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container mx-auto px-6"><div class="h-px bg-gradient-to-r from-transparent via-gold-500/20 to-transparent"></div></div>
+
+    <!-- ═══════════════════ DESCRIPCIÓN BILINGÜE ═══════════════════ -->
+    <section id="descripcion" class="py-24 px-6 relative">
+        <div class="absolute top-0 right-0 w-72 h-72 bg-gold-500/5 rounded-full blur-[100px] pointer-events-none"></div>
+        <div class="container mx-auto">
+            <div class="text-center mb-16">
+                <span class="text-xs font-medium tracking-widest uppercase text-gold-500">Descripción / Description</span>
+                <h2 class="text-3xl lg:text-5xl font-semibold tracking-tight mt-4">Descripción completa de la propiedad</h2>
+            </div>
+
+            <div class="max-w-5xl mx-auto bg-charcoal-900/50 border border-white/10 rounded-xl p-8 md:p-10 mb-12">
+                <!-- ESPAÑOL -->
+                <div class="mb-10">
+                    <div class="flex items-center gap-3 mb-5">
+                        <span class="px-3 py-1 bg-gold-500/15 border border-gold-500/25 rounded-full text-xs font-bold text-gold-300">ES</span>
+                        <h3 class="text-xl font-semibold">Descripción de la propiedad</h3>
+                    </div>
+                    <div class="text-sm text-neutral-300 leading-relaxed space-y-4">
+                        <p>Se ofrece a la venta este excepcional chalet situado en la Carretera CV-605, Kilómetro 1 (Parcela 74), en la zona urbana de Cullera, provincia de Valencia.</p>
+                        <p>La <strong class="text-white">vivienda principal cuenta con 4 dormitorios en suite</strong>, cada uno con su propio baño completo integrado, proporcionando máxima privacidad y comodidad para todos los miembros de la familia.</p>
+                        <p>Como valor añadido excepcional, la finca incluye una <strong class="text-white">casa de invitados independiente con 2 dormitorios en suite</strong>, cada uno con su baño completo. Esta segunda vivienda es totalmente autónoma, ideal para alojar familiares y amigos, o incluso para generar ingresos por alquiler temporal.</p>
+                        <p>En total, la propiedad dispone de <strong class="text-gold-300">6 dormitorios en suite y 6 baños completos</strong> repartidos en dos viviendas diferenciadas dentro de la misma parcela.</p>
+                        <p>La ubicación es inmejorable: zona residencial tranquila, a pocos minutos de las playas de Cullera, del castillo histórico y de todos los servicios esenciales. Valencia capital está a aproximadamente 40 minutos en coche, y el aeropuerto de Manises a unos 45 minutos.</p>
+                    </div>
+                </div>
+
+                <div class="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent mb-10"></div>
+
+                <!-- INGLÉS -->
+                <div>
+                    <div class="flex items-center gap-3 mb-5">
+                        <span class="px-3 py-1 bg-blue-500/15 border border-blue-500/25 rounded-full text-xs font-bold text-blue-300">EN</span>
+                        <h3 class="text-xl font-semibold">Property Description</h3>
+                    </div>
+                    <div class="text-sm text-neutral-300 leading-relaxed space-y-4">
+                        <p>This exceptional chalet is offered for sale, located on CV-605 Road, Kilometer 1 (Plot 74), in the urban area of Cullera, province of Valencia, Spain.</p>
+                        <p>The <strong class="text-white">main residence features 4 en-suite bedrooms</strong>, each with its own integrated full bathroom, providing maximum privacy and comfort for all family members.</p>
+                        <p>As an exceptional added value, the estate includes an <strong class="text-white">independent guest house with 2 en-suite bedrooms</strong>, each with its own full bathroom. This second dwelling is fully self-contained, ideal for accommodating family and friends, or even for generating short-term rental income.</p>
+                        <p>In total, the property offers <strong class="text-gold-300">6 en-suite bedrooms and 6 full bathrooms</strong> distributed across two separate dwellings within the same plot.</p>
+                        <p>The location is unbeatable: a quiet residential area, just minutes from the beaches of Cullera, the historic castle, and all essential services. Valencia city is approximately 40 minutes away by car, and Manises Airport is about 45 minutes away.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tarjetas de detalles -->
+            <div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-8 hover:bg-white/5 hover:-translate-y-1 transition-all duration-300">
+                    <div class="w-12 h-12 bg-gold-500/10 rounded-xl flex items-center justify-center mb-5">
+                        <iconify-icon icon="lucide:sofa" width="24" class="text-gold-500"></iconify-icon>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-1">Vivienda principal</h3>
+                    <p class="text-xs text-neutral-500 mb-4">Main residence</p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>4 dormitorios en suite con baño completo incluido</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>4 en-suite bedrooms with full bathroom included</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Salón amplio con acceso a terraza / Spacious living room with terrace</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Cocina equipada / Fully equipped kitchen</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Aire acondicionado y calefacción / AC and heating</li>
+                    </ul>
+                </div>
+
+                <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-8 hover:bg-white/5 hover:-translate-y-1 transition-all duration-300">
+                    <div class="w-12 h-12 bg-gold-500/10 rounded-xl flex items-center justify-center mb-5">
+                        <iconify-icon icon="lucide:home" width="24" class="text-gold-500"></iconify-icon>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-1">Casa de invitados</h3>
+                    <p class="text-xs text-neutral-500 mb-4">Guest house</p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>2 dormitorios en suite con baño completo incluido</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>2 en-suite bedrooms with full bathroom included</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Vivienda independiente y autónoma / Self-contained unit</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Acceso propio / Independent access</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Ideal para alquiler turístico / Ideal for holiday rental</li>
+                    </ul>
+                </div>
+
+                <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-8 hover:bg-white/5 hover:-translate-y-1 transition-all duration-300">
+                    <div class="w-12 h-12 bg-gold-500/10 rounded-xl flex items-center justify-center mb-5">
+                        <iconify-icon icon="lucide:map" width="24" class="text-gold-500"></iconify-icon>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-1">Ubicación / Location</h3>
+                    <p class="text-xs text-neutral-500 mb-4">Cullera, Valencia</p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>CV-605, Km 1 — Parcela 74</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Playas a ~5 min / Beaches ~5 min</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Valencia capital ~40 min / Valencia city ~40 min</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Aeropuerto Manises ~45 min / Airport ~45 min</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Servicios esenciales cercanos / Essential services nearby</li>
+                    </ul>
+                </div>
+
+                <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-8 hover:bg-white/5 hover:-translate-y-1 transition-all duration-300">
+                    <div class="w-12 h-12 bg-gold-500/10 rounded-xl flex items-center justify-center mb-5">
+                        <iconify-icon icon="lucide:settings" width="24" class="text-gold-500"></iconify-icon>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-1">Equipamiento / Amenities</h3>
+                    <p class="text-xs text-neutral-500 mb-4">Ambas viviendas / Both dwellings</p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Aire acondicionado / Air conditioning</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Calefacción / Heating system</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Doble acristalamiento / Double glazing</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Parcela con posibilidades / Plot with potential</li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-300"><iconify-icon icon="lucide:check" width="16" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>Aparcamiento / Parking</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container mx-auto px-6"><div class="h-px bg-gradient-to-r from-transparent via-gold-500/20 to-transparent"></div></div>
+
+    <!-- ═══════════════════ COSTES DE ADQUISICIÓN ═══════════════════ -->
+    <section id="costes" class="py-24 px-6 relative">
+        <div class="absolute bottom-0 right-1/4 w-80 h-80 bg-gold-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+        <div class="container mx-auto">
+            <div class="text-center mb-12">
+                <span class="text-xs font-medium tracking-widest uppercase text-gold-500">Desglose financiero / Financial breakdown</span>
+                <h2 class="text-3xl lg:text-5xl font-semibold tracking-tight mt-4">Costes de adquisición</h2>
+                <p class="text-neutral-400 mt-4 max-w-2xl mx-auto">Todos los gastos adicionales al precio de venta según la legislación vigente en la Comunidad Valenciana para vivienda de segunda mano.</p>
+                <p class="text-xs text-neutral-500 mt-2">All additional costs to the sale price under current legislation in the Valencian Community for resale property.</p>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-8 max-w-6xl mx-auto">
+                <div class="lg:col-span-7">
+                    <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-8 md:p-10">
+                        <h3 class="text-lg font-semibold mb-6 flex items-center gap-2">
+                            <iconify-icon icon="lucide:calculator" width="20" class="text-gold-500"></iconify-icon>
+                            Desglose de costes / Cost breakdown
+                        </h3>
+                        <div class="cost-row" style="border-bottom: 2px solid rgba(255,255,255,0.1);">
+                            <div>
+                                <p class="text-sm font-semibold text-white">Precio de venta / Sale price</p>
+                                <p class="text-xs text-neutral-500 mt-0.5">Valor de transmisión del inmueble / Property transfer value</p>
+                            </div>
+                            <p class="text-lg font-semibold text-white whitespace-nowrap ml-4">€1.350.000</p>
+                        </div>
+                        <div class="cost-row">
+                            <div>
+                                <p class="text-sm font-medium text-neutral-200">ITP — Impuesto de Transmisiones Patrimoniales</p>
+                                <p class="text-xs text-neutral-500 mt-0.5">Tipos progresivos C. Valenciana / Progressive rates</p>
+                                <div class="mt-2 space-y-1 text-xs text-neutral-400 bg-charcoal-800/50 rounded-lg p-3">
+                                    <p class="flex justify-between gap-4"><span>€400.000 × 8%</span><span class="font-medium">€32.000</span></p>
+                                    <p class="flex justify-between gap-4"><span>€200.000 × 9%</span><span class="font-medium">€18.000</span></p>
+                                    <p class="flex justify-between gap-4"><span>€750.000 × 10%</span><span class="font-medium">€75.000</span></p>
+                                </div>
+                            </div>
+                            <p class="text-lg font-semibold text-red-400 whitespace-nowrap ml-4">€125.000</p>
+                        </div>
+                        <div class="cost-row">
+                            <div>
+                                <p class="text-sm font-medium text-neutral-200">Notaría / Notary fees</p>
+                                <p class="text-xs text-neutral-500 mt-0.5">Arancel notarial, primera copia comprador / Notarial tariff, buyer's first copy</p>
+                            </div>
+                            <p class="text-lg font-semibold text-red-400 whitespace-nowrap ml-4">€5.200</p>
+                        </div>
+                        <div class="cost-row">
+                            <div>
+                                <p class="text-sm font-medium text-neutral-200">Registro de la Propiedad / Land Registry</p>
+                                <p class="text-xs text-neutral-500 mt-0.5">Inscripción de la escritura de compraventa / Deed registration</p>
+                            </div>
+                            <p class="text-lg font-semibold text-red-400 whitespace-nowrap ml-4">€3.800</p>
+                        </div>
+                        <div class="cost-row">
+                            <div>
+                                <p class="text-sm font-medium text-neutral-200">Gestoría / Legal & administrative fees</p>
+                                <p class="text-xs text-neutral-500 mt-0.5">Tramitación completa de la compraventa / Full conveyancing</p>
+                            </div>
+                            <p class="text-lg font-semibold text-red-400 whitespace-nowrap ml-4">€1.200</p>
+                        </div>
+                        <div class="cost-row cost-total">
+                            <div>
+                                <p class="text-sm font-bold text-gold-300">Total gastos de adquisición</p>
+                                <p class="text-xs text-gold-500/70 mt-0.5">Total acquisition costs</p>
+                            </div>
+                            <p class="text-xl font-bold text-gold-300 whitespace-nowrap ml-4">€135.200</p>
+                        </div>
+                        <div class="mt-4 p-5 bg-gold-500/5 border border-gold-500/20 rounded-xl">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                <div>
+                                    <p class="text-base font-bold text-white">INVERSIÓN TOTAL / TOTAL INVESTMENT</p>
+                                    <p class="text-xs text-neutral-400 mt-1">Precio + todos los gastos de adquisición / Price + all acquisition costs</p>
+                                </div>
+                                <p class="text-3xl font-bold text-gold-300 whitespace-nowrap">€1.485.200</p>
+                            </div>
+                            <div class="mt-3 flex items-center gap-3">
+                                <div class="flex-1 h-2.5 bg-charcoal-800 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full" style="width:90.9%; background: linear-gradient(90deg, #a0a0a0, #d4d4d4);"></div>
+                                </div>
+                                <span class="text-xs text-neutral-500 whitespace-nowrap">90,9% precio</span>
+                                <div class="w-12 h-2.5 bg-charcoal-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-red-400/60 rounded-full" style="width:100%"></div>
+                                </div>
+                                <span class="text-xs text-neutral-500 whitespace-nowrap">9,1% gastos</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-8">
+                        <h3 class="text-lg font-semibold mb-6 flex items-center gap-2">
+                            <iconify-icon icon="lucide:pie-chart" width="20" class="text-gold-500"></iconify-icon>
+                            Distribución / Distribution
+                        </h3>
+                        <div class="space-y-5">
+                            <div>
+                                <div class="flex justify-between text-sm mb-1.5"><span class="text-neutral-300">Precio de venta / Sale price</span><span class="font-semibold text-white">90,9%</span></div>
+                                <div class="w-full h-3 bg-charcoal-800 rounded-full overflow-hidden"><div class="h-full bg-neutral-400 rounded-full" style="width:90.9%"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1.5"><span class="text-neutral-300">ITP (8–10%)</span><span class="font-semibold text-red-400">8,4%</span></div>
+                                <div class="w-full h-3 bg-charcoal-800 rounded-full overflow-hidden"><div class="h-full bg-red-400/70 rounded-full" style="width:8.4%"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1.5"><span class="text-neutral-300">Notaría / Notary</span><span class="font-semibold text-red-400">0,4%</span></div>
+                                <div class="w-full h-3 bg-charcoal-800 rounded-full overflow-hidden"><div class="h-full bg-red-400/50 rounded-full" style="width:4%"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1.5"><span class="text-neutral-300">Registro / Registry</span><span class="font-semibold text-red-400">0,3%</span></div>
+                                <div class="w-full h-3 bg-charcoal-800 rounded-full overflow-hidden"><div class="h-full bg-red-400/40 rounded-full" style="width:3%"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1.5"><span class="text-neutral-300">Gestoría / Legal fees</span><span class="font-semibold text-red-400">0,1%</span></div>
+                                <div class="w-full h-3 bg-charcoal-800 rounded-full overflow-hidden"><div class="h-full bg-red-400/30 rounded-full" style="width:1%"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gold-500/5 border border-gold-500/20 rounded-xl p-6">
+                        <div class="grid grid-cols-2 gap-4 text-center">
+                            <div>
+                                <p class="text-xs text-neutral-500 uppercase tracking-wider mb-1">Precio / Price</p>
+                                <p class="text-xl font-bold text-white">€1.350.000</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-neutral-500 uppercase tracking-wider mb-1">Gastos / Costs</p>
+                                <p class="text-xl font-bold text-red-400">€135.200</p>
+                            </div>
+                            <div class="col-span-2 pt-4 border-t border-gold-500/20">
+                                <p class="text-xs text-gold-500 uppercase tracking-wider mb-1">Total inversión / Total investment</p>
+                                <p class="text-3xl font-bold text-gold-300">€1.485.200</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-8">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <iconify-icon icon="lucide:info" width="20" class="text-gold-500"></iconify-icon>
+                            Notas / Notes
+                        </h3>
+                        <div class="space-y-3 text-sm text-neutral-400 leading-relaxed">
+                            <p><strong class="text-neutral-200">ITP escalonado:</strong> La Comunidad Valenciana aplica 8% hasta 400.000€, 9% de 400.001€ a 600.000€, y 10% a partir de 600.001€.</p>
+                            <p><strong class="text-neutral-200">Progressive ITP:</strong> The Valencian Community applies 8% up to €400,000, 9% from €400,001 to €600,000, and 10% above €600,001.</p>
+                            <p><strong class="text-neutral-200">Notaría y Registro:</strong> Importes estimados según arancel vigente. El coste real puede variar según folios y complejidad.</p>
+                            <p><strong class="text-neutral-200">Notary & Registry:</strong> Estimated amounts based on current fees. Actual costs may vary by pages and complexity.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container mx-auto px-6"><div class="h-px bg-gradient-to-r from-transparent via-gold-500/20 to-transparent"></div></div>
+
+    <!-- ═══════════════════ GALERÍA ═══════════════════ -->
+    <section id="galeria" class="py-24 px-6 relative">
+        <div class="absolute bottom-0 left-1/4 w-80 h-80 bg-gold-500/5 rounded-full blur-[100px] pointer-events-none"></div>
+        <div class="container mx-auto">
+            <div class="text-center mb-12">
+                <span class="text-xs font-medium tracking-widest uppercase text-gold-500">Galería fotográfica / Photo gallery</span>
+                <h2 class="text-3xl lg:text-5xl font-semibold tracking-tight mt-4">Imágenes del inmueble</h2>
+            </div>
+            <div class="flex justify-center gap-4 mb-10">
+                <button class="tab-btn active px-6 py-2.5 border border-white/10 rounded-full text-sm font-medium" data-tab="casa">
+                    <iconify-icon icon="lucide:home" width="16" class="mr-1.5 align-middle"></iconify-icon>Casa <span class="text-neutral-500 ml-1">(49)</span>
+                </button>
+                <button class="tab-btn px-6 py-2.5 border border-white/10 rounded-full text-sm font-medium text-neutral-400" data-tab="satelite">
+                    <iconify-icon icon="lucide:satellite" width="16" class="mr-1.5 align-middle"></iconify-icon>Satélite <span class="text-neutral-500 ml-1">(7)</span>
+                </button>
+            </div>
+            <div id="tab-casa" class="tab-content">
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="casaGrid"></div>
+            </div>
+            <div id="tab-satelite" class="tab-content hidden">
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="sateliteGrid"></div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container mx-auto px-6"><div class="h-px bg-gradient-to-r from-transparent via-gold-500/20 to-transparent"></div></div>
+
+    <!-- ═══════════════════ UBICACIÓN SATELITAL ═══════════════════ -->
+    <section id="ubicacion" class="py-24 px-6 relative">
+        <div class="absolute top-0 left-1/3 w-96 h-96 bg-gold-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+        <div class="container mx-auto">
+            <div class="text-center mb-12">
+                <span class="text-xs font-medium tracking-widest uppercase text-gold-500">Geolocalización / Geolocation</span>
+                <h2 class="text-3xl lg:text-5xl font-semibold tracking-tight mt-4">Ubicación exacta</h2>
+            </div>
+            <div class="grid lg:grid-cols-12 gap-8 max-w-7xl mx-auto">
+                <div class="lg:col-span-8">
+                    <div class="relative rounded-xl overflow-hidden border border-white/10 shadow-2xl">
+                        <div class="absolute top-4 left-4 z-[1000] flex gap-2">
+                            <button class="map-layer-btn active px-4 py-2 bg-charcoal-900/90 backdrop-blur-sm border border-white/10 rounded-lg text-xs font-semibold text-white" data-layer="satellite">
+                                <iconify-icon icon="lucide:satellite" width="14" class="mr-1 align-middle"></iconify-icon>Satélite
+                            </button>
+                            <button class="map-layer-btn px-4 py-2 bg-charcoal-900/90 backdrop-blur-sm border border-white/10 rounded-lg text-xs font-semibold text-neutral-400" data-layer="hybrid">
+                                <iconify-icon icon="lucide:layers" width="14" class="mr-1 align-middle"></iconify-icon>Híbrido
+                            </button>
+                            <button class="map-layer-btn px-4 py-2 bg-charcoal-900/90 backdrop-blur-sm border border-white/10 rounded-lg text-xs font-semibold text-neutral-400" data-layer="street">
+                                <iconify-icon icon="lucide:map" width="14" class="mr-1 align-middle"></iconify-icon>Mapa
+                            </button>
+                        </div>
+                        <div class="absolute bottom-4 left-4 z-[1000] px-3 py-1.5 bg-charcoal-900/90 backdrop-blur-sm border border-white/10 rounded-lg">
+                            <span class="text-xs text-neutral-400 font-mono" id="coordsDisplay">39.1560° N, 0.2550° W</span>
+                        </div>
+                        <div id="satMap"></div>
+                    </div>
+                </div>
+                <div class="lg:col-span-4 space-y-6">
+                    <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-8">
+                        <h3 class="text-lg font-semibold mb-5 flex items-center gap-2">
+                            <iconify-icon icon="lucide:map-pin" width="20" class="text-gold-500"></iconify-icon>
+                            Datos de ubicación
+                        </h3>
+                        <div>
+                            <div class="loc-info-row">
+                                <iconify-icon icon="lucide:navigation" width="18" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>
+                                <div>
+                                    <p class="text-sm font-medium text-white">Dirección / Address</p>
+                                    <p class="text-xs text-neutral-400 mt-0.5">CV-605, Km 1, Parcela 74, Cullera, Valencia</p>
+                                </div>
+                            </div>
+                            <div class="loc-info-row">
+                                <iconify-icon icon="lucide:globe" width="18" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>
+                                <div>
+                                    <p class="text-sm font-medium text-white">Coordenadas / Coordinates</p>
+                                    <p class="text-xs text-neutral-400 mt-0.5 font-mono">39.1560° N, 0.2550° W</p>
+                                </div>
+                            </div>
+                            <div class="loc-info-row">
+                                <iconify-icon icon="lucide:waves" width="18" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>
+                                <div>
+                                    <p class="text-sm font-medium text-white">Playa / Beach</p>
+                                    <p class="text-xs text-neutral-400 mt-0.5">~5 minutos en coche / ~5 min drive</p>
+                                </div>
+                            </div>
+                            <div class="loc-info-row">
+                                <iconify-icon icon="lucide:building-2" width="18" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>
+                                <div>
+                                    <p class="text-sm font-medium text-white">Valencia capital</p>
+                                    <p class="text-xs text-neutral-400 mt-0.5">~40 minutos en coche / ~40 min drive</p>
+                                </div>
+                            </div>
+                            <div class="loc-info-row">
+                                <iconify-icon icon="lucide:plane" width="18" class="text-gold-500 mt-0.5 shrink-0"></iconify-icon>
+                                <div>
+                                    <p class="text-sm font-medium text-white">Aeropuerto / Airport (VLC)</p>
+                                    <p class="text-xs text-neutral-400 mt-0.5">~45 minutos en coche / ~45 min drive</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container mx-auto px-6"><div class="h-px bg-gradient-to-r from-transparent via-gold-500/20 to-transparent"></div></div>
+
+    <!-- ═══════════════════ CONTACTO ═══════════════════ -->
+    <section id="contacto" class="py-24 px-6 relative">
+        <div class="absolute top-1/2 right-0 w-96 h-96 bg-gold-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+        <div class="container mx-auto max-w-3xl">
+            <div class="text-center mb-12">
+                <span class="text-xs font-medium tracking-widest uppercase text-gold-500">Contacto / Contact</span>
+                <h2 class="text-3xl lg:text-5xl font-semibold tracking-tight mt-4">Solicitar información</h2>
+                <p class="text-neutral-400 mt-4">Rellene el formulario y nos pondremos en contacto a la mayor brevedad.</p>
+                <p class="text-xs text-neutral-500 mt-1">Fill in the form and we will get back to you as soon as possible.</p>
+            </div>
+            <div class="bg-charcoal-900/50 border border-white/10 rounded-xl p-8 md:p-10">
+                <form id="contactForm" class="space-y-5">
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="text-xs text-neutral-400 font-medium mb-1.5 block">Nombre / Name *</label>
+                            <input type="text" required class="w-full px-4 py-3 bg-charcoal-800/80 border border-white/10 rounded-lg text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-gold-500/50 transition-colors" placeholder="Su nombre">
+                        </div>
+                        <div>
+                            <label class="text-xs text-neutral-400 font-medium mb-1.5 block">Teléfono / Phone *</label>
+                            <input type="tel" required class="w-full px-4 py-3 bg-charcoal-800/80 border border-white/10 rounded-lg text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-gold-500/50 transition-colors" placeholder="+34 600 000 000">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs text-neutral-400 font-medium mb-1.5 block">Email *</label>
+                        <input type="email" required class="w-full px-4 py-3 bg-charcoal-800/80 border border-white/10 rounded-lg text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-gold-500/50 transition-colors" placeholder="su@email.com">
+                    </div>
+                    <div>
+                        <label class="text-xs text-neutral-400 font-medium mb-1.5 block">Mensaje / Message</label>
+                        <textarea rows="4" class="w-full px-4 py-3 bg-charcoal-800/80 border border-white/10 rounded-lg text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-gold-500/50 transition-colors resize-none" placeholder="Estoy interesado/a en esta propiedad..."></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-4 bg-gold-gradient text-charcoal-900 font-bold text-center rounded-xl text-lg hover:-translate-y-1 transition-all duration-300 shadow-[0_0_40px_-10px_rgba(242,201,76,0.5)] hover:shadow-[0_0_60px_-10px_rgba(242,201,76,0.7)]">
+                        Enviar solicitud / Send request
+                    </button>
+                </form>
+                <div id="formSuccess" class="hidden text-center py-12">
+                    <iconify-icon icon="lucide:check-circle" width="56" class="text-gold-500 mb-4"></iconify-icon>
+                    <h3 class="text-xl font-semibold mb-2">¡Solicitud enviada!</h3>
+                    <p class="text-sm text-neutral-400">Nos pondremos en contacto con usted a la mayor brevedad.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ FOOTER ═══════════════════ -->
+    <footer class="border-t border-white/5 py-12 px-6">
+        <div class="container mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5">
+                <img src="images/logo.png" alt="TAKYMA INVESTMENT PIONEER" class="h-7 w-auto object-contain brightness-110 opacity-60">
+            </div>
+            <p class="text-xs text-neutral-600 text-center">© 2025 TAKYMA INVESTMENT PIONEER. Todos los derechos reservados. / All rights reserved.</p>
+            <div class="flex items-center gap-4">
+                <a href="#" class="text-neutral-500 hover:text-gold-300 transition-colors"><iconify-icon icon="lucide:instagram" width="18"></iconify-icon></a>
+                <a href="#" class="text-neutral-500 hover:text-gold-300 transition-colors"><iconify-icon icon="lucide:linkedin" width="18"></iconify-icon></a>
+                <a href="#" class="text-neutral-500 hover:text-gold-300 transition-colors"><iconify-icon icon="lucide:mail" width="18"></iconify-icon></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ═══════════════════ LIGHTBOX ═══════════════════ -->
+    <div id="lightbox" class="lightbox fixed inset-0 z-[60] bg-black/90 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeLightbox(event)">
+        <button onclick="closeLightbox(event, true)" class="absolute top-4 right-4 w-10 h-10 bg-charcoal-900/80 border border-white/10 rounded-full flex items-center justify-center hover:border-gold-500/50 transition-all z-10">
+            <iconify-icon icon="lucide:x" width="20"></iconify-icon>
+        </button>
+        <button id="lbPrev" onclick="navigateLightbox(-1, event)" class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-charcoal-900/80 border border-white/10 rounded-full flex items-center justify-center hover:border-gold-500/50 transition-all z-10">
+            <iconify-icon icon="lucide:chevron-left" width="24"></iconify-icon>
+        </button>
+        <button id="lbNext" onclick="navigateLightbox(1, event)" class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-charcoal-900/80 border border-white/10 rounded-full flex items-center justify-center hover:border-gold-500/50 transition-all z-10">
+            <iconify-icon icon="lucide:chevron-right" width="24"></iconify-icon>
+        </button>
+        <img id="lbImage" src="" alt="" class="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl">
+        <div class="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 bg-charcoal-900/80 backdrop-blur-sm border border-white/10 rounded-lg">
+            <span id="lbCounter" class="text-xs text-neutral-400 font-mono"></span>
+        </div>
+    </div>
+
+    <!-- ═══════════════════ JAVASCRIPT ═══════════════════ -->
+    <script>
+        // ── Datos de imágenes ──
+        // Casa: 49 imágenes (casa1.JPG … casa48.JPG + casa49.JPG)
+        const casaImages = [];
+        for (let i = 1; i <= 48; i++) {
+            casaImages.push({ src: 'images/casa/casa' + i + '.JPG', label: 'Casa — Foto ' + i });
+        }
+        casaImages.push({ src: 'images/casa/casa49.JPG', label: 'Casa — Foto 49' });
+
+        // Satélite: 7 imágenes
+        const sateliteImages = [];
+        for (let i = 1; i <= 7; i++) {
+            sateliteImages.push({ src: 'images/satelite/satelite' + i + '.jpeg', label: 'Satélite — Foto ' + i });
+        }
+
+        // Imagen especial
+        const especialImages = [
+            { src: 'images/casa/casados.JPG', label: 'Vista especial — Casados' }
+        ];
+
+        let allGalleries = { casa: casaImages, satelite: sateliteImages, especial: especialImages };
+        let currentLbGallery = 'casa';
+        let currentLbIndex = 0;
+
+        // ── Hero carousel ──
+        const heroMainImg = document.getElementById('heroMainImg');
+        const heroThumbs = document.getElementById('heroThumbs');
+        let heroIndex = 0;
+        const heroImages = casaImages.slice(0, 10);
+
+        function renderHeroThumbs() {
+            heroThumbs.innerHTML = '';
+            heroImages.forEach(function(img, i) {
+                const thumb = document.createElement('div');
+                thumb.className = 'gallery-thumb flex-shrink-0 w-16 h-12 md:w-20 md:h-14 rounded-lg overflow-hidden border-2 cursor-pointer ' + (i === heroIndex ? 'active border-gold-500 opacity-100' : 'border-white/10 opacity-60');
+                thumb.innerHTML = '<img src="' + img.src + '" alt="' + img.label + '" class="w-full h-full object-cover">';
+                thumb.addEventListener('click', function() { heroIndex = i; updateHero(); });
+                heroThumbs.appendChild(thumb);
+            });
+        }
+
+        function updateHero() {
+            heroMainImg.src = heroImages[heroIndex].src;
+            heroMainImg.alt = heroImages[heroIndex].label;
+            document.querySelectorAll('#heroThumbs .gallery-thumb').forEach(function(t, i) {
+                if (i === heroIndex) {
+                    t.classList.add('active', 'border-gold-500', 'opacity-100');
+                    t.classList.remove('border-white/10', 'opacity-60');
+                } else {
+                    t.classList.remove('active', 'border-gold-500', 'opacity-100');
+                    t.classList.add('border-white/10', 'opacity-60');
+                }
+            });
+        }
+
+        document.getElementById('heroPrev').addEventListener('click', function() {
+            heroIndex = (heroIndex - 1 + heroImages.length) % heroImages.length;
+            updateHero();
+        });
+        document.getElementById('heroNext').addEventListener('click', function() {
+            heroIndex = (heroIndex + 1) % heroImages.length;
+            updateHero();
+        });
+        renderHeroThumbs();
+
+        // ── Galería ──
+        function renderGallery(key, containerId) {
+            const grid = document.getElementById(containerId);
+            grid.innerHTML = '';
+            const images = allGalleries[key];
+            images.forEach(function(img, i) {
+                const item = document.createElement('div');
+                item.className = 'rounded-xl overflow-hidden border border-white/10 relative group cursor-pointer aspect-[4/3]';
+                item.innerHTML = '<img src="' + img.src + '" alt="' + img.label + '" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy">' +
+                    '<div class="absolute inset-0 bg-charcoal-950/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">' +
+                    '<iconify-icon icon="lucide:maximize-2" width="20" class="text-white"></iconify-icon></div>';
+                item.addEventListener('click', function() { openLightbox(img.src, i, key); });
+                grid.appendChild(item);
+            });
+        }
+
+        renderGallery('casa', 'casaGrid');
+        renderGallery('satelite', 'sateliteGrid');
+
+        // ── Tabs ──
+        document.querySelectorAll('.tab-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.add('hidden'); });
+                document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+            });
+        });
+
+        // ── Lightbox ──
+        const lightbox = document.getElementById('lightbox');
+        const lbImage = document.getElementById('lbImage');
+        const lbCounter = document.getElementById('lbCounter');
+
+        function openLightbox(src, index, galleryKey) {
+            currentLbGallery = galleryKey;
+            currentLbIndex = index < 0 ? 0 : index;
+            lbImage.src = src;
+            const total = allGalleries[galleryKey].length;
+            const displayIndex = index < 0 ? 1 : index + 1;
+            lbCounter.textContent = displayIndex + ' / ' + total;
+            lightbox.classList.remove('hidden');
+            lightbox.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            document.getElementById('lbPrev').style.display = total > 1 ? 'flex' : 'none';
+            document.getElementById('lbNext').style.display = total > 1 ? 'flex' : 'none';
+        }
+
+        function closeLightbox(e, force) {
+            if (force || e.target === lightbox) {
+                lightbox.classList.add('hidden');
+                lightbox.classList.remove('flex');
+                document.body.style.overflow = '';
+            }
+        }
+
+        function navigateLightbox(dir, e) {
+            e.stopPropagation();
+            const gallery = allGalleries[currentLbGallery];
+            currentLbIndex = (currentLbIndex + dir + gallery.length) % gallery.length;
+            lbImage.src = gallery[currentLbIndex].src;
+            lbCounter.textContent = (currentLbIndex + 1) + ' / ' + gallery.length;
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (lightbox.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closeLightbox(null, true);
+            if (e.key === 'ArrowLeft') navigateLightbox(-1, e);
+            if (e.key === 'ArrowRight') navigateLightbox(1, e);
+        });
+
+        // ── Mobile menu ──
+        document.getElementById('menuToggle').addEventListener('click', function() {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        });
+        document.querySelectorAll('#mobileMenu a').forEach(function(a) {
+            a.addEventListener('click', function() { document.getElementById('mobileMenu').classList.add('hidden'); });
+        });
+
+        // ── Contact form ──
+        document.getElementById('contactForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            document.getElementById('contactForm').classList.add('hidden');
+            document.getElementById('formSuccess').classList.remove('hidden');
+        });
+
+        // ── Mapa Leaflet ──
+        const mapLat = 39.1560, mapLng = -0.2550;
+        const map = L.map('satMap', {
+            center: [mapLat, mapLng],
+            zoom: 16,
+            zoomControl: true
+        });
+
+        const satelliteTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles © Esri',
+            maxZoom: 19
+        });
+
+        const hybridTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19
+        });
+
+        const streetTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap © CARTO',
+            maxZoom: 19
+        });
+
+        satelliteTile.addTo(map);
+
+        let currentOverlay = null;
+        const layers = {
+            satellite: [satelliteTile, null],
+            hybrid: [satelliteTile, hybridTile],
+            street: [streetTile, null]
+        };
+
+        document.querySelectorAll('.map-layer-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.map-layer-btn').forEach(function(b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                const layerKey = btn.dataset.layer;
+                map.eachLayer(function(l) { if (l instanceof L.TileLayer) map.removeLayer(l); });
+                if (currentOverlay) { map.removeLayer(currentOverlay); currentOverlay = null; }
+                layers[layerKey][0].addTo(map);
+                if (layers[layerKey][1]) { currentOverlay = layers[layerKey][1].addTo(map); }
+            });
+        });
+
+        // Marcador personalizado
+        const markerIcon = L.divIcon({
+            className: 'custom-marker',
+            html: '<div class="pin"></div><div class="pin-inner"></div><div class="shadow"></div>',
+            iconSize: [40, 40],
+            iconAnchor: [20, 40],
+            popupAnchor: [0, -44]
+        });
+
+        L.marker([mapLat, mapLng], { icon: markerIcon })
+            .addTo(map)
+            .bindPopup(
+                '<div style="padding:4px;">' +
+                '<p style="font-weight:600; font-size:14px; margin-bottom:4px;">Chalet con Casa de Invitados</p>' +
+                '<p style="font-size:12px; color:#999; margin-bottom:6px;">CV-605, Km 1 — Parcela 74, Cullera</p>' +
+                '<p style="font-size:13px; color:#F2C94C; font-weight:600;">€1.350.000</p>' +
+                '</div>'
+            );
+
+        // Coordenadas al mover el mapa
+        map.on('moveend', function() {
+            const c = map.getCenter();
+            const latDir = c.lat >= 0 ? 'N' : 'S';
+            const lngDir = c.lng >= 0 ? 'E' : 'W';
+            document.getElementById('coordsDisplay').textContent = Math.abs(c.lat).toFixed(4) + '° ' + latDir + ', ' + Math.abs(c.lng).toFixed(4) + '° ' + lngDir;
+        });
+    </script>
+</body>
+</html>
